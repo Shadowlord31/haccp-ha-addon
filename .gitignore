@@ -1,0 +1,9 @@
+node_modules/
+.dev-data/
+*.sqlite
+*.sqlite-*
+.env
+
+# nur lokal, nicht veröffentlichen
+docs/PLAN.md
+CLAUDE.md

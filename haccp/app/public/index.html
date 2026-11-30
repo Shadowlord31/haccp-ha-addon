@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HACCP</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; font-size: 1.2rem; }
+  h1 { margin-top: 0; }
+  .zeile { padding: .8rem 1rem; margin: .5rem 0; border-radius: .5rem; background: #eef2f5; }
+  .ok { border-left: .5rem solid #2e7d32; }
+  .fehler { border-left: .5rem solid #c62828; }
+</style>
+</head>
+<body>
+<h1>HACCP</h1>
+<div id="status">Lade Status ...</div>
+<script>
+fetch('api/status').then(r => r.json()).then(s => {
+  const zeile = (ok, text) => `<div class="zeile ${ok ? 'ok' : 'fehler'}">${text}</div>`;
+  document.getElementById('status').innerHTML =
+    zeile(true, `Version ${s.version}${s.devMode ? ' (Entwicklungsmodus)' : ''}`) +
+    zeile(s.db.ok, `Datenbank: Schema ${s.db.schemaVersion}`) +
+    zeile(s.ha.ok, `Home Assistant (${s.ha.mode}): ${s.ha.message}`);
+}).catch(e => {
+  document.getElementById('status').textContent = 'Fehler: ' + e.message;
+});
+</script>
+</body>
+</html>
