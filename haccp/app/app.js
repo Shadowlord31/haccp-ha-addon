@@ -1,16 +1,20 @@
 const path = require('node:path');
 const express = require('express');
 const { schemaVersion } = require('./lib/db');
+const { createStore, HttpError } = require('./lib/store');
+const { createSessions, createThrottle } = require('./lib/auth');
+const { adminRouter } = require('./routes/admin');
 
 const INGRESS_GATEWAY = '172.30.32.2';
 
-function normalizeIp(ip) {
-  return (ip || '').replace(/^::ffff:/, '');
-}
+const normalizeIp = (ip) => (ip || '').replace(/^::ffff:/, '');
 
-function createApp({ db, ha, version, devMode = false }) {
+function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, extra = {} }) {
+  const store = createStore(db, { now });
+  const ctx = { db, ha, store, version, devMode, now, dataDir, sessions: createSessions({ now }), throttle: createThrottle({ now }), ...extra };
   const app = express();
   app.disable('x-powered-by');
+  app.locals.ctx = ctx;
 
   app.use((req, res, next) => {
     const ip = normalizeIp(req.socket.remoteAddress);
@@ -32,15 +36,25 @@ function createApp({ db, ha, version, devMode = false }) {
     });
   });
 
-  app.get('/api/sensors', async (req, res) => {
-    try {
-      res.json(await ha.listSensors());
-    } catch (e) {
-      res.status(502).json({ error: e.message });
-    }
+  app.get('/api/staff', (req, res) => res.json(store.staff.list(false).map((s) => s.name)));
+  app.get('/api/areas', (req, res) => {
+    const lists = store.lists.list().filter((l) => l.active);
+    res.json(store.areas.list(false).map((a) => ({ ...a, lists: lists.filter((l) => l.area_id === a.id) })));
   });
 
+  app.use('/api/admin', adminRouter(ctx));
+
   app.use(express.static(path.join(__dirname, 'public')));
+
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden' }));
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Ungültige Anfrage' });
+    console.error(err);
+    res.status(500).json({ error: 'Interner Fehler' });
+  });
+
   return app;
 }
 
