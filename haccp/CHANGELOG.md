@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Fehlerbehebung: In der Tagesliste erschien "nullnullnull". Alle Oberflächen-Bausteine laufen jetzt über den zentralen Helfer `add`, der leere Werte auslässt (mit Test).
+- Admin: Spalten von Tabellenfeldern, Antworten und Checklistenzeilen werden als Eingabezeilen bearbeitet (Verschieben, Löschen, "+"-Knopf). Typ als deutsches Auswahlfeld, "Abweichung" als Häkchen je Antwort. Vorhandene Spalten- und Zeilen-Schlüssel bleiben erhalten.
+- Neue oder geänderte Felder erscheinen heute sofort, solange der Tag noch keine Einträge hat.
+
 ## 0.5.0
 
 - Phase 5 (Statistik): Auswertung nach Zeitraum und Bereich mit Abschlussquote, zu spät abgeschlossenen, offenen und fehlenden Tagen, Temperaturverläufen mit Grenzlinien (Chart.js lokal, ohne CDN) und Abweichungen je Kontrollpunkt.

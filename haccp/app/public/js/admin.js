@@ -1,6 +1,7 @@
-import { h, clear } from './dom.js';
+import { h, clear, add } from './dom.js';
 import { api, auth, setAdminToken, download } from './api.js';
 import { fmtTime } from './dom.js';
+import { answerEditor, rowsEditor, columnsEditor } from './editors.js';
 
 const TYPE_LABEL = {
   temp_manual: 'Temperatur manuell',
@@ -10,7 +11,6 @@ const TYPE_LABEL = {
   text: 'Freitext',
   table: 'Tabelle',
 };
-const COL_TYPES = { text: 'Text', number: 'Zahl', date: 'Datum', time: 'Uhrzeit', choice: 'Auswahl' };
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -28,11 +28,11 @@ export async function renderAdmin(el) {
 async function draw() {
   clear(root);
   let a;
-  try { a = await api('GET', 'admin/auth'); } catch (e) { root.append(h('div', { class: 'msg err' }, e.message)); return; }
+  try { a = await api('GET', 'admin/auth'); } catch (e) { add(root, h('div', { class: 'msg err' }, e.message)); return; }
   if (!a.loggedIn) return drawLogin(a.pinSet);
   try { S = await api('GET', 'admin/state'); } catch (e) {
     if (e.status === 401) { setAdminToken(''); return draw(); }
-    root.append(h('div', { class: 'msg err' }, e.message));
+    add(root, h('div', { class: 'msg err' }, e.message));
     return;
   }
   if (!S.areas.find((x) => x.id === sel.areaId)) sel.areaId = S.areas[0]?.id ?? null;
@@ -40,7 +40,7 @@ async function draw() {
   if (!areaLists.find((l) => l.id === sel.listId)) sel.listId = areaLists[0]?.id ?? null;
 
   const tabs = [['listen', 'Listen und Felder'], ['staff', 'Mitarbeiter'], ['settings', 'Einstellungen'], ['export', 'PDF und Export'], ['korr', 'Korrekturen']];
-  root.append(
+  add(root, 
     h('div', { class: 'row' },
       tabs.map(([k, t]) => h('button', { class: `tab ${sub === k ? 'on' : ''}`, onClick: () => { sub = k; message = null; draw(); } }, t)),
       h('span', { class: 'grow' }),
@@ -48,7 +48,7 @@ async function draw() {
     message && h('div', { class: `msg ${message.err ? 'err' : ''}` }, message.text),
   );
   const view = h('div');
-  root.append(view);
+  add(root, view);
   if (sub === 'listen') drawLists(view);
   else if (sub === 'staff') drawStaff(view);
   else if (sub === 'settings') drawSettings(view);
@@ -74,7 +74,7 @@ function drawLogin(pinSet) {
     } catch (e) { err.hidden = false; err.textContent = e.message; }
   };
   pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  root.append(h('div', { class: 'card' },
+  add(root, h('div', { class: 'card' },
     h('h2', null, pinSet ? 'Admin-Anmeldung' : 'Admin-PIN festlegen'),
     !pinSet && h('p', { class: 'muted' }, 'Es ist noch keine PIN gesetzt. Wer sie zuerst setzt, wird Admin.'),
     pin, err, h('div', { class: 'row' }, h('button', { class: 'pri', onClick: go }, pinSet ? 'Anmelden' : 'PIN speichern'))));
@@ -89,7 +89,7 @@ function drawLists(view) {
   const areaLists = S.lists.filter((l) => l.area_id === sel.areaId);
   const list = S.lists.find((l) => l.id === sel.listId);
 
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h3', null, 'Bereiche'),
     h('div', { class: 'row' },
       S.areas.map((a) => h('button', { class: `tab ${a.id === sel.areaId ? 'on' : ''}`, onClick: () => { sel.areaId = a.id; sel.listId = null; sel.editField = undefined; draw(); } }, a.name + (a.active ? '' : ' (inaktiv)'))),
@@ -99,9 +99,9 @@ function drawLists(view) {
       h('button', { class: 'small', onClick: () => { const a = S.areas.find((x) => x.id === sel.areaId); act(() => api('PATCH', `admin/areas/${a.id}`, { active: !a.active })); } }, S.areas.find((x) => x.id === sel.areaId)?.active ? 'Deaktivieren' : 'Aktivieren'),
       h('button', { class: 'small', onClick: () => moveArea(-1) }, '↑'), h('button', { class: 'small', onClick: () => moveArea(1) }, '↓'))));
 
-  if (!sel.areaId) { view.append(h('div', { class: 'msg' }, 'Lege zuerst einen Bereich an.')); return; }
+  if (!sel.areaId) { add(view, h('div', { class: 'msg' }, 'Lege zuerst einen Bereich an.')); return; }
 
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h3', null, 'Listen'),
     areaLists.map((l) => h('div', { class: 'row' },
       h('button', { class: `tab grow ${l.id === sel.listId ? 'on' : ''}`, onClick: () => { sel.listId = l.id; sel.editField = undefined; draw(); } }, l.name + (l.active ? '' : ' (inaktiv)')),
@@ -113,7 +113,7 @@ function drawLists(view) {
     h('p', { class: 'muted' }, 'Änderungen an Listen und Feldern gelten ab dem nächsten Tag. Heute läuft mit dem bisherigen Stand (außer "Heute neu aufbauen" in der Tagesliste).')));
 
   if (!list) return;
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h3', null, `Felder in "${list.name}"`),
     list.fields.length === 0 && h('p', { class: 'muted' }, 'Noch keine Felder.'),
     list.fields.map((f) => h('div', { class: 'row' },
@@ -123,7 +123,7 @@ function drawLists(view) {
       h('button', { class: 'small', onClick: () => moveField(list, f.id, -1) }, '↑'), h('button', { class: 'small', onClick: () => moveField(list, f.id, 1) }, '↓'))),
     h('button', { class: 'pri', onClick: () => { sel.editField = null; draw(); } }, '+ Feld')));
 
-  if (sel.editField !== undefined) view.append(fieldForm(list, sel.editField));
+  if (sel.editField !== undefined) add(view, fieldForm(list, sel.editField));
 }
 
 function swap(ids, id, dir) {
@@ -153,7 +153,7 @@ function fieldForm(list, field) {
     const t = type.value;
     if (t === 'temp_manual' || t === 'temp_ha') {
       const min = num(c.min); const max = num(c.max); const unit = h('input', { value: c.unit || '°C' });
-      cfg.append(h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Min'), min), h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Max'), max), h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Einheit'), unit)));
+      add(cfg, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Min'), min), h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Max'), max), h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Einheit'), unit)));
       get = () => ({ min: min.value.replace(',', '.'), max: max.value.replace(',', '.'), unit: unit.value });
       if (t === 'temp_ha') {
         const sensor = h('input', { value: c.sensor || '', placeholder: 'sensor.…' });
@@ -163,45 +163,34 @@ function fieldForm(list, field) {
           clear(results);
           try {
             const r = await api('GET', `admin/sensors?q=${encodeURIComponent(sensor.value)}`);
-            results.append(...r.map((s) => h('div', { class: 'row' },
+            add(results, ...r.map((s) => h('div', { class: 'row' },
               h('button', { class: 'small', onClick: () => { sensor.value = s.entity_id; clear(results); } }, 'Wählen'),
               h('span', { class: 'grow' }, `${s.name} (${s.entity_id})`), h('strong', null, `${s.state} ${s.unit}`))));
-            if (!r.length) results.append(h('p', { class: 'muted' }, 'Nichts gefunden'));
-          } catch (e) { results.append(h('div', { class: 'msg err' }, e.message)); }
+            if (!r.length) add(results, h('p', { class: 'muted' }, 'Nichts gefunden'));
+          } catch (e) { add(results, h('div', { class: 'msg err' }, e.message)); }
         };
-        cfg.append(h('label', { class: 'f' }, 'Sensor'), h('div', { class: 'row' }, h('div', { class: 'grow' }, sensor), h('button', { onClick: search }, 'Suchen')), results,
+        add(cfg, h('label', { class: 'f' }, 'Sensor'), h('div', { class: 'row' }, h('div', { class: 'grow' }, sensor), h('button', { onClick: search }, 'Suchen')), results,
           h('label', { class: 'f' }, 'Messzeiten (HH:MM, durch Komma getrennt)'), times);
         const base = get;
         get = () => ({ ...base(), sensor: sensor.value, times: times.value.split(',').map((x) => x.trim()).filter(Boolean) });
       }
     } else if (t === 'choice') {
-      const opts = h('textarea', null, (c.options || []).join('\n'));
-      const dev = h('textarea', null, (c.deviation || []).join('\n'));
-      cfg.append(h('label', { class: 'f' }, 'Antworten (eine pro Zeile)'), opts, h('label', { class: 'f' }, 'Als Abweichung zählen (eine pro Zeile, wie oben geschrieben)'), dev);
-      get = () => ({ options: lines(opts.value), deviation: lines(dev.value) });
+      const ans = answerEditor(c.options || [], c.deviation || []);
+      add(cfg, h('label', { class: 'f' }, 'Antworten'), ans.el);
+      get = () => { const r = ans.get(); return { options: r.answers, deviation: r.deviation }; };
     } else if (t === 'checklist') {
-      const rows = h('textarea', null, (c.rows || []).map((r) => r.label).join('\n'));
-      const ans = h('textarea', null, (c.answers || ['Erledigt', 'Nicht erledigt']).join('\n'));
-      const dev = h('textarea', null, (c.deviation || ['Nicht erledigt']).join('\n'));
-      cfg.append(h('label', { class: 'f' }, 'Zeilen (eine pro Zeile)'), rows, h('label', { class: 'f' }, 'Antworten (eine pro Zeile)'), ans, h('label', { class: 'f' }, 'Als Abweichung zählen'), dev);
-      get = () => {
-        const old = c.rows || [];
-        return { rows: lines(rows.value).map((l) => ({ id: old.find((r) => r.label === l)?.id, label: l })), answers: lines(ans.value), deviation: lines(dev.value) };
-      };
+      const rows = rowsEditor(c.rows || []);
+      const ans = answerEditor(c.answers || ['Erledigt', 'Nicht erledigt'], c.deviation || ['Nicht erledigt']);
+      add(cfg, h('label', { class: 'f' }, 'Zeilen'), rows.el, h('label', { class: 'f' }, 'Antworten'), ans.el);
+      get = () => ({ rows: rows.get(), ...ans.get() });
     } else if (t === 'text') {
       const hint = h('input', { value: c.hint || '' });
-      cfg.append(h('label', { class: 'f' }, 'Hinweistext'), hint);
+      add(cfg, h('label', { class: 'f' }, 'Hinweistext'), hint);
       get = () => ({ hint: hint.value });
     } else if (t === 'table') {
-      const cols = h('textarea', null, (c.columns || []).map((x) => `${x.label} | ${x.type}${x.options ? ` | ${x.options.join(', ')}` : ''}`).join('\n'));
-      cfg.append(h('label', { class: 'f' }, `Spalten (je Zeile: Name | Typ | Antworten) mit Typ aus: ${Object.keys(COL_TYPES).join(', ')}`), cols);
-      get = () => {
-        const old = c.columns || [];
-        return { columns: lines(cols.value).map((l, i) => {
-          const [lab, typ, opts] = l.split('|').map((x) => x.trim());
-          return { key: old.find((o) => o.label === lab)?.key || `c${Date.now().toString(36)}${i}`, label: lab, type: typ || 'text', options: opts ? opts.split(',').map((x) => x.trim()).filter(Boolean) : undefined };
-        }) };
-      };
+      const cols = columnsEditor(c.columns || []);
+      add(cfg, h('label', { class: 'f' }, 'Spalten'), cols.el);
+      get = () => ({ columns: cols.get() });
     }
   };
   type.addEventListener('change', build);
@@ -225,7 +214,7 @@ function fieldForm(list, field) {
 }
 
 function drawStaff(view) {
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h3', null, 'Mitarbeiter'),
     S.staff.map((s) => h('div', { class: 'row' },
       h('span', { class: 'grow' }, s.name, ' ', s.active ? null : h('span', { class: 'badge warn' }, 'inaktiv')),
@@ -240,7 +229,7 @@ function drawSettings(view) {
   const wd = WEEKDAYS.map((n, i) => ({ n, i, box: h('input', { type: 'checkbox', checked: st.restWeekdays.includes(i) }) }));
   const dates = h('textarea', null, st.restDates.join('\n'));
   const pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'Neue PIN', autocomplete: 'off' });
-  view.append(
+  add(view, 
     h('div', { class: 'card' },
       h('h3', null, 'Tageswechsel'),
       h('p', { class: 'muted' }, 'Eingaben vor dieser Uhrzeit zählen noch zum Vortag.'), change,

@@ -1,4 +1,4 @@
-import { h, fmtDate, fmtTime } from './dom.js';
+import { h, fmtDate, fmtTime, add } from './dom.js';
 
 export async function drawExport(view, ctx) {
   const { S, api, download, notify } = ctx;
@@ -24,7 +24,7 @@ export async function drawExport(view, ctx) {
     nasMsg.className = r.ok ? 'badge ok' : 'badge bad';
   } }, 'Ziel prüfen');
 
-  view.append(
+  add(view, 
     h('div', { class: 'card' }, h('h3', {}, 'Zwischenexport'),
       h('div', { class: 'row' }, areaSel, from, to, make), msg,
       h('p', { class: 'muted' }, 'Am Monatsersten wird der Vormonat je Bereich automatisch exportiert (auch nachgeholt, wenn das Add-on gestoppt war).')),
@@ -34,8 +34,8 @@ export async function drawExport(view, ctx) {
       h('div', { class: 'row' }, check, nasMsg)));
 
   let rows = [];
-  try { rows = await api('GET', 'admin/exports'); } catch (e) { view.append(h('div', { class: 'msg err' }, e.message)); }
-  view.append(h('div', { class: 'card' }, h('h3', {}, 'Erstellte Exporte'),
+  try { rows = await api('GET', 'admin/exports'); } catch (e) { add(view, h('div', { class: 'msg err' }, e.message)); }
+  add(view, h('div', { class: 'card' }, h('h3', {}, 'Erstellte Exporte'),
     rows.length ? h('table', {},
       h('thead', {}, h('tr', {}, ['Bereich', 'Zeitraum', 'Art', 'Erstellt', 'NAS', ''].map((t) => h('th', {}, t)))),
       h('tbody', {}, rows.map((r) => h('tr', {},
@@ -47,7 +47,7 @@ export async function drawExport(view, ctx) {
 
 export async function drawCorrections(view, ctx) {
   const rows = await ctx.api('GET', 'admin/corrections');
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h3', {}, 'Korrekturen'),
     h('p', { class: 'muted' }, 'Korrigiert wird in der Tagesliste eines abgeschlossenen Tages (Schaltfläche "Korrigieren", nur mit Admin-Anmeldung). Hier stehen alle bisherigen Korrekturen.'),
     rows.length ? h('table', {},

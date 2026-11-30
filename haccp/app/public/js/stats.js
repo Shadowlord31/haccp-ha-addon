@@ -1,4 +1,4 @@
-import { h, clear, fmtDate } from './dom.js';
+import { h, clear, fmtDate, add } from './dom.js';
 import { api } from './api.js';
 
 let chartLib = null;
@@ -30,25 +30,25 @@ export async function renderStats(view, areas) {
   const out = h('div');
   const run = async () => {
     clear(out);
-    out.append(h('div', { class: 'msg' }, 'Lädt …'));
+    add(out, h('div', { class: 'msg' }, 'Lädt …'));
     try {
       const data = await api('GET', `stats?from=${from.value}&to=${to.value}${areaSel.value ? `&areaId=${areaSel.value}` : ''}`);
       clear(out);
       await draw(out, data);
     } catch (e) {
       clear(out);
-      out.append(h('div', { class: 'msg err' }, e.message));
+      add(out, h('div', { class: 'msg err' }, e.message));
     }
   };
   const quick = (label, f, t) => h('button', { class: 'small', onClick: () => { from.value = f; to.value = t; run(); } }, label);
-  view.append(h('div', { class: 'card' }, h('h2', {}, 'Statistik'),
+  add(view, h('div', { class: 'card' }, h('h2', {}, 'Statistik'),
     h('div', { class: 'row' }, areaSel, from, to, h('button', { class: 'pri', onClick: run }, 'Anzeigen')),
     h('div', { class: 'row' }, quick('7 Tage', shift(-6), shift(0)), quick('30 Tage', shift(-29), shift(0)), quick('90 Tage', shift(-89), shift(0)))), out);
   run();
 }
 
 async function draw(out, data) {
-  out.append(h('div', { class: 'card' }, h('h3', {}, 'Tagesabschluss'),
+  add(out, h('div', { class: 'card' }, h('h3', {}, 'Tagesabschluss'),
     h('table', {},
       h('thead', {}, h('tr', {}, ['Bereich', 'Erwartet', 'Abgeschlossen', 'Quote', 'Zu spät', 'Offen', 'Fehlend', 'Ruhetage'].map((t) => h('th', {}, t)))),
       h('tbody', {}, data.areas.map((a) => h('tr', {},
@@ -62,7 +62,7 @@ async function draw(out, data) {
       const pts = data.series.filter((p) => p.key === key);
       const first = pts[0];
       const canvas = h('canvas', { height: '110' });
-      out.append(h('div', { class: 'card' }, h('h3', {}, `${first.field} (${first.list}, ${first.area})`), canvas));
+      add(out, h('div', { class: 'card' }, h('h3', {}, `${first.field} (${first.list}, ${first.area})`), canvas));
       const labels = pts.map((p) => `${fmtDate(p.date)} ${p.slot && /^\d\d:\d\d$/.test(p.slot) ? p.slot : ''}`.trim());
       const datasets = [{ label: `Messwert ${first.unit}`, data: pts.map((p) => p.value), borderColor: '#1565c0', backgroundColor: '#1565c0', tension: 0.2, pointRadius: 3 }];
       if (first.max !== null && first.max !== undefined) datasets.push({ label: 'Obergrenze', data: pts.map(() => first.max), borderColor: '#c62828', borderDash: [6, 4], pointRadius: 0 });
@@ -70,10 +70,10 @@ async function draw(out, data) {
       charts.push(new Chart(canvas, { type: 'line', data: { labels, datasets }, options: { responsive: true, animation: false } }));
     }
   } else {
-    out.append(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Keine Temperaturwerte im Zeitraum.')));
+    add(out, h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Keine Temperaturwerte im Zeitraum.')));
   }
 
-  out.append(h('div', { class: 'card' }, h('h3', {}, 'Abweichungen je Kontrollpunkt'),
+  add(out, h('div', { class: 'card' }, h('h3', {}, 'Abweichungen je Kontrollpunkt'),
     data.deviations.length ? h('table', {},
       h('thead', {}, h('tr', {}, ['Bereich', 'Liste', 'Kontrollpunkt', 'Anzahl', 'mit Maßnahme'].map((t) => h('th', {}, t)))),
       h('tbody', {}, data.deviations.map((d) => h('tr', {}, h('td', {}, d.area), h('td', {}, d.list), h('td', {}, d.point), h('td', {}, d.count), h('td', {}, d.withAction)))))

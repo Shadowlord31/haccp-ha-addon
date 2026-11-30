@@ -21,7 +21,16 @@ function createDays(store, { ha, log = console } = {}) {
 
   function ensureDay(date, listId) {
     const existing = db.prepare('SELECT * FROM days WHERE date = ? AND list_id = ?').get(date, listId);
-    if (existing) return parseDay(existing);
+    if (existing) {
+      if (existing.status === 'open' && date === store.today() && !db.prepare('SELECT 1 FROM entries WHERE day_id = ?').get(existing.id)) {
+        const tpl = JSON.stringify(store.template(listId));
+        if (tpl !== existing.template) {
+          db.prepare('UPDATE days SET template = ? WHERE id = ?').run(tpl, existing.id);
+          existing.template = tpl;
+        }
+      }
+      return parseDay(existing);
+    }
     const tpl = store.template(listId);
     db.prepare('INSERT INTO days (date, list_id, template, created_at) VALUES (?, ?, ?, ?)').run(date, listId, JSON.stringify(tpl), nowIso());
     return parseDay(db.prepare('SELECT * FROM days WHERE date = ? AND list_id = ?').get(date, listId));

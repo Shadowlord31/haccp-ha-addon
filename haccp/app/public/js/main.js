@@ -1,4 +1,4 @@
-import { h, clear } from './dom.js';
+import { h, clear, add } from './dom.js';
 import { api } from './api.js';
 import { renderAdmin } from './admin.js';
 import { renderDay } from './day.js';
@@ -19,14 +19,14 @@ async function renderWho() {
   const sel = h('select', { onChange: (e) => { localStorage.setItem('haccpName', e.target.value); } },
     h('option', { value: '' }, 'Name wählen'),
     names.map((n) => h('option', { value: n, selected: n === who() }, n)));
-  box.append(sel);
+  add(box, sel);
 }
 
 function drawTabs() {
   clear(tabs);
-  for (const a of areas) tabs.append(h('button', { class: `tab ${current === `a${a.id}` ? 'on' : ''}`, onClick: () => go(`a${a.id}`) }, a.name));
-  tabs.append(h('button', { class: `tab ${current === 'stats' ? 'on' : ''}`, onClick: () => go('stats') }, 'Statistik'));
-  tabs.append(h('button', { class: `tab ${current === 'admin' ? 'on' : ''}`, onClick: () => go('admin') }, 'Admin'));
+  for (const a of areas) add(tabs, h('button', { class: `tab ${current === `a${a.id}` ? 'on' : ''}`, onClick: () => go(`a${a.id}`) }, a.name));
+  add(tabs, h('button', { class: `tab ${current === 'stats' ? 'on' : ''}`, onClick: () => go('stats') }, 'Statistik'));
+  add(tabs, h('button', { class: `tab ${current === 'admin' ? 'on' : ''}`, onClick: () => go('admin') }, 'Admin'));
 }
 
 async function go(tab) {

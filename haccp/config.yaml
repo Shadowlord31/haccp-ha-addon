@@ -1,6 +1,6 @@
 name: "HACCP"
 description: "HACCP-Dokumentation für Küche und Service mit Tagesliste, Abschluss und PDF-Export"
-version: "0.5.0"
+version: "0.5.1"
 slug: "haccp"
 stage: experimental
 init: false

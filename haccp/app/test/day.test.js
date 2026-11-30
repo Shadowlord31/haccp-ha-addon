@@ -93,3 +93,17 @@ test('Heute neu aufbauen übernimmt neue Felder und erhält Werte', async () => 
   assert.equal(re.body.lists[0].entries[0].value, '4');
   s.close();
 });
+
+test('Neue Felder erscheinen heute sofort, solange der Tag leer ist', async () => {
+  const { s, area, list, temp } = await setup();
+  const before = (await s.call('GET', `day?areaId=${area.id}`)).body;
+  assert.equal(before.lists[0].template.fields.length, 2);
+  await s.call('POST', 'admin/fields', { listId: list.id, type: 'text', label: 'Notiz', config: {} });
+  const empty = (await s.call('GET', `day?areaId=${area.id}`)).body;
+  assert.equal(empty.lists[0].template.fields.length, 3);
+  await s.call('PUT', 'day/entry', { dayId: empty.lists[0].day.id, fieldId: temp.id, value: '4', by: 'Test Person' });
+  await s.call('POST', 'admin/fields', { listId: list.id, type: 'text', label: 'Zweite Notiz', config: {} });
+  const filled = (await s.call('GET', `day?areaId=${area.id}`)).body;
+  assert.equal(filled.lists[0].template.fields.length, 3);
+  s.close();
+});

@@ -1,4 +1,4 @@
-import { h, clear, fmtDate, fmtTime } from './dom.js';
+import { h, clear, fmtDate, fmtTime, add } from './dom.js';
 import { api, auth } from './api.js';
 import { enqueue, flush, onSync, pending } from './queue.js';
 
@@ -24,7 +24,7 @@ export async function renderDay(view, area, who, date) {
   try {
     [data, ov] = await Promise.all([api('GET', `day?areaId=${area.id}${date ? `&date=${date}` : ''}`), api('GET', `overview?areaId=${area.id}`)]);
   } catch (e) {
-    view.append(h('div', { class: 'msg err' }, `Fehler: ${e.message}`));
+    add(view, h('div', { class: 'msg err' }, `Fehler: ${e.message}`));
     return;
   }
   const reload = (d) => renderDay(view, area, who, d === undefined ? date : d);
@@ -32,39 +32,39 @@ export async function renderDay(view, area, who, date) {
 
   const other = [...new Set([...ov.overdue, ...ov.missing])].filter((d) => d !== data.date);
   if (other.length) {
-    view.append(h('div', { class: 'msg warn' },
+    add(view, h('div', { class: 'msg warn' },
       h('strong', {}, 'Offene Tage: '),
       other.map((d) => h('button', { class: 'small', onClick: () => reload(d) }, fmtDate(d)))));
   }
   if (data.date !== data.today) {
-    view.append(h('div', { class: 'msg' }, `Tag ${fmtDate(data.date)} (Nachtrag, Einträge werden mit echter Uhrzeit vermerkt) `,
+    add(view, h('div', { class: 'msg' }, `Tag ${fmtDate(data.date)} (Nachtrag, Einträge werden mit echter Uhrzeit vermerkt) `,
       h('button', { class: 'small', onClick: () => reload(null) }, 'Zu heute')));
   }
-  if (data.rest) view.append(h('div', { class: 'msg' }, 'Ruhetag: nichts erforderlich, Einträge sind trotzdem möglich.'));
+  if (data.rest) add(view, h('div', { class: 'msg' }, 'Ruhetag: nichts erforderlich, Einträge sind trotzdem möglich.'));
 
   const pct = data.progress.total ? Math.round((data.progress.done / data.progress.total) * 100) : 0;
-  view.append(h('div', { class: 'card' },
+  add(view, h('div', { class: 'card' },
     h('h2', {}, `${data.area.name} · ${fmtDate(data.date)}`),
     h('div', { class: 'progress' }, h('div', { style: `width:${pct}%` })),
     h('p', { class: 'muted' }, `${data.progress.done} von ${data.progress.total} erledigt`),
     closed ? h('p', { class: 'badge ok' }, `Abgeschlossen von ${data.closedBy} am ${fmtTime(data.closedAt)}`) : null));
 
-  if (!data.lists.length) view.append(h('div', { class: 'msg' }, 'Für diesen Bereich gibt es noch keine aktive Liste.'));
+  if (!data.lists.length) add(view, h('div', { class: 'msg' }, 'Für diesen Bereich gibt es noch keine aktive Liste.'));
 
-  for (const l of data.lists) view.append(drawList(l, data, who, closed, reload));
+  for (const l of data.lists) add(view, drawList(l, data, who, closed, reload));
 
   if (!closed && data.lists.length) {
     const msg = h('div');
-    view.append(h('div', { class: 'card' },
+    add(view, h('div', { class: 'card' },
       h('button', { class: 'pri', onClick: async () => {
         await flush();
         clear(msg);
-        if (!who()) { msg.append(h('div', { class: 'msg err' }, 'Bitte oben den eigenen Namen wählen.')); return; }
+        if (!who()) { add(msg, h('div', { class: 'msg err' }, 'Bitte oben den eigenen Namen wählen.')); return; }
         try {
           await api('POST', 'day/close', { areaId: area.id, date: data.date, by: who() });
           reload();
         } catch (e) {
-          msg.append(h('div', { class: 'msg err' }, e.message), e.missing ? h('ul', {}, e.missing.map((m) => h('li', {}, m))) : null);
+          add(msg, h('div', { class: 'msg err' }, e.message), e.missing ? h('ul', {}, e.missing.map((m) => h('li', {}, m))) : null);
         }
       } }, 'Tag abschließen'),
       data.date === data.today ? h('button', { onClick: async () => {
@@ -118,46 +118,46 @@ function drawList(l, data, who, closed, reload) {
       const e = get(f.id);
       const inp = h('input', { class: 'field num', type: 'text', inputmode: 'decimal', placeholder: f.config.unit, value: e ? e.value : '', disabled: closed });
       if (!closed) inp.addEventListener('change', () => { if (save({ fieldId: f.id, value: inp.value })) setTimeout(() => reload(), 400); });
-      box.append(inp, h('span', { class: 'muted small' }, f.config.min !== null || f.config.max !== null ? ` Soll ${f.config.min ?? '…'} bis ${f.config.max ?? '…'} ${f.config.unit}` : ''), meta(e), actionBox(f, '', e), corr(f, '', '', e));
+      add(box, inp, h('span', { class: 'muted small' }, f.config.min !== null || f.config.max !== null ? ` Soll ${f.config.min ?? '…'} bis ${f.config.max ?? '…'} ${f.config.unit}` : ''), meta(e), actionBox(f, '', e), corr(f, '', '', e));
     } else if (f.type === 'temp_ha') {
       for (const t of f.config.times) {
         const e = get(f.id, t);
         const ok = e && e.status === 'ok' && e.value !== null && e.value !== '';
         const row = h('div', { class: 'row' }, h('span', {}, `${t} Uhr: `), h('strong', {}, ok ? `${e.value} ${f.config.unit}` : (e ? 'Ausfall' : 'offen')), meta(e));
         if (!closed && !ok) {
-          row.append(h('button', { class: 'small', onClick: async () => {
+          add(row, h('button', { class: 'small', onClick: async () => {
             if (!who()) { alert('Bitte oben den eigenen Namen wählen.'); return; }
             try { await api('POST', 'day/measure', { dayId, fieldId: f.id, rowKey: t, by: who() }); reload(); } catch (err) { alert(err.message); }
           } }, 'Jetzt abrufen'));
           const man = h('input', { class: 'field num', type: 'text', inputmode: 'decimal', placeholder: 'manuell' });
           man.addEventListener('change', () => { if (save({ fieldId: f.id, rowKey: t, value: man.value })) setTimeout(() => reload(), 400); });
-          row.append(man);
+          add(row, man);
         }
         if (ok && !closed) {
           const c = h('input', { class: 'field', type: 'text', placeholder: 'Kommentar', value: e.comment || '' });
           c.addEventListener('change', () => save({ fieldId: f.id, rowKey: t, comment: c.value }));
-          row.append(c);
-        } else if (e && e.comment) row.append(h('span', { class: 'muted small' }, e.comment));
-        row.append(actionBox(f, t, e), corr(f, t, '', e));
-        box.append(row);
+          add(row, c);
+        } else if (e && e.comment) add(row, h('span', { class: 'muted small' }, e.comment));
+        add(row, actionBox(f, t, e), corr(f, t, '', e));
+        add(box, row);
       }
     } else if (f.type === 'choice') {
       const e = get(f.id);
-      box.append(answers(f, '', f.config.options, f.config.deviation), meta(e), actionBox(f, '', e), corr(f, '', '', e));
+      add(box, answers(f, '', f.config.options, f.config.deviation), meta(e), actionBox(f, '', e), corr(f, '', '', e));
     } else if (f.type === 'checklist') {
       for (const r of f.config.rows) {
         const e = get(f.id, r.id);
-        box.append(h('div', { class: 'row' }, h('div', {}, r.label, meta(e)), answers(f, r.id, f.config.answers, f.config.deviation), actionBox(f, r.id, e), corr(f, r.id, '', e)));
+        add(box, h('div', { class: 'row' }, h('div', {}, r.label, meta(e)), answers(f, r.id, f.config.answers, f.config.deviation), actionBox(f, r.id, e), corr(f, r.id, '', e)));
       }
     } else if (f.type === 'text') {
       const e = get(f.id);
       const ta = h('textarea', { class: 'field', rows: '3', placeholder: f.config.hint || '', disabled: closed }, e ? e.value : '');
       if (!closed) ta.addEventListener('change', () => save({ fieldId: f.id, value: ta.value }));
-      box.append(ta, meta(e), corr(f, '', '', e));
+      add(box, ta, meta(e), corr(f, '', '', e));
     } else if (f.type === 'table') {
-      box.append(drawTable(f, l, closed, save, who, reload));
+      add(box, drawTable(f, l, closed, save, who, reload));
     }
-    card.append(box);
+    add(card, box);
   }
   return card;
 }
@@ -179,7 +179,7 @@ function drawTable(f, l, closed, save, who, reload) {
     el.addEventListener('change', () => save({ fieldId: f.id, rowKey, col: col.key, value: el.value }));
     return h('td', {}, el);
   };
-  const addRow = (key) => tbody.append(h('tr', {}, cols.map((c) => cell(key, c))));
+  const addRow = (key) => add(tbody, h('tr', {}, cols.map((c) => cell(key, c))));
   rows.forEach(addRow);
   return h('div', {}, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', {}, c.label)))), tbody),
     closed ? null : h('button', { class: 'small', onClick: () => addRow(`z${Date.now().toString(36)}`) }, 'Zeile hinzufügen'));
