@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Phase 3 (Sensoren und Tabelle): Messzeiten für HA-Sensoren werden jede Minute geprüft und automatisch erfasst. Ist der Sensor nicht erreichbar oder die Messzeit länger als 30 Minuten verpasst, steht dort "Ausfall".
+- "Jetzt abrufen" liest den Sensor sofort, bei Ausfall kann der Wert manuell nachgetragen werden (Quelle "manuell"). Automatische Werte sind nicht überschreibbar, nur kommentierbar.
+- Tabellenfelder mit Zeilen und Spalten (Text, Zahl, Datum, Uhrzeit, Auswahl) in der Tagesliste.
+
 ## 0.2.0
 
 - Phase 2 (Tagesliste): Tagesansicht je Bereich mit Fortschritt, Antwort-Buttons, Zahlenfeld für Temperaturen und Freitext. Jede Eingabe wird sofort gespeichert; bei fehlender Verbindung wartet sie in einer Warteschlange im Browser und wird nachgereicht.

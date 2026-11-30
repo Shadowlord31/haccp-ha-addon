@@ -21,6 +21,7 @@ function dayRouter(ctx) {
     }
   });
 
+  r.post('/day/measure', async (req, res) => res.json(await ctx.sensors.fetchNow(req.body || {})));
   r.post('/day/rebuild', (req, res) => res.json(days.rebuild({ areaId: Number(req.body.areaId), by: req.body.by })));
   return r;
 }

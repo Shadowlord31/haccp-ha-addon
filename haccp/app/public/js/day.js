@@ -122,7 +122,24 @@ function drawList(l, data, who, closed, reload) {
     } else if (f.type === 'temp_ha') {
       for (const t of f.config.times) {
         const e = get(f.id, t);
-        box.append(h('div', { class: 'row' }, h('span', {}, `${t} Uhr: `), h('strong', {}, e ? (e.status === 'ausfall' ? 'Ausfall' : `${e.value} ${f.config.unit}`) : 'offen'), meta(e), actionBox(f, t, e), corr(f, t, '', e)));
+        const ok = e && e.status === 'ok' && e.value !== null && e.value !== '';
+        const row = h('div', { class: 'row' }, h('span', {}, `${t} Uhr: `), h('strong', {}, ok ? `${e.value} ${f.config.unit}` : (e ? 'Ausfall' : 'offen')), meta(e));
+        if (!closed && !ok) {
+          row.append(h('button', { class: 'small', onClick: async () => {
+            if (!who()) { alert('Bitte oben den eigenen Namen wählen.'); return; }
+            try { await api('POST', 'day/measure', { dayId, fieldId: f.id, rowKey: t, by: who() }); reload(); } catch (err) { alert(err.message); }
+          } }, 'Jetzt abrufen'));
+          const man = h('input', { class: 'field num', type: 'text', inputmode: 'decimal', placeholder: 'manuell' });
+          man.addEventListener('change', () => { if (save({ fieldId: f.id, rowKey: t, value: man.value })) setTimeout(() => reload(), 400); });
+          row.append(man);
+        }
+        if (ok && !closed) {
+          const c = h('input', { class: 'field', type: 'text', placeholder: 'Kommentar', value: e.comment || '' });
+          c.addEventListener('change', () => save({ fieldId: f.id, rowKey: t, comment: c.value }));
+          row.append(c);
+        } else if (e && e.comment) row.append(h('span', { class: 'muted small' }, e.comment));
+        row.append(actionBox(f, t, e), corr(f, t, '', e));
+        box.append(row);
       }
     } else if (f.type === 'choice') {
       const e = get(f.id);
@@ -138,9 +155,32 @@ function drawList(l, data, who, closed, reload) {
       if (!closed) ta.addEventListener('change', () => save({ fieldId: f.id, value: ta.value }));
       box.append(ta, meta(e), corr(f, '', '', e));
     } else if (f.type === 'table') {
-      box.append(h('p', { class: 'muted' }, 'Tabellen werden in Phase 3 ergänzt.'));
+      box.append(drawTable(f, l, closed, save, who, reload));
     }
     card.append(box);
   }
   return card;
+}
+
+function drawTable(f, l, closed, save, who, reload) {
+  const rows = [...new Set(l.entries.filter((e) => e.field_id === f.id).map((e) => e.row_key))];
+  const cols = f.config.columns;
+  const tbody = h('tbody');
+  const cell = (rowKey, col) => {
+    const e = l.entries.find((x) => x.field_id === f.id && x.row_key === rowKey && x.col === col.key);
+    const common = { disabled: closed };
+    let el;
+    if (col.type === 'choice') {
+      el = h('select', common, h('option', { value: '' }, '–'), col.options.map((o) => h('option', { value: o, selected: e && e.value === o }, o)));
+    } else {
+      const type = { number: 'text', date: 'date', time: 'time', text: 'text' }[col.type];
+      el = h('input', { ...common, type, inputmode: col.type === 'number' ? 'decimal' : undefined, value: e ? e.value : '' });
+    }
+    el.addEventListener('change', () => save({ fieldId: f.id, rowKey, col: col.key, value: el.value }));
+    return h('td', {}, el);
+  };
+  const addRow = (key) => tbody.append(h('tr', {}, cols.map((c) => cell(key, c))));
+  rows.forEach(addRow);
+  return h('div', {}, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', {}, c.label)))), tbody),
+    closed ? null : h('button', { class: 'small', onClick: () => addRow(`z${Date.now().toString(36)}`) }, 'Zeile hinzufügen'));
 }

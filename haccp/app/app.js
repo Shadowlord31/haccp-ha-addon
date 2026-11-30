@@ -6,6 +6,7 @@ const { createSessions, createThrottle } = require('./lib/auth');
 const { adminRouter } = require('./routes/admin');
 const { dayRouter } = require('./routes/day');
 const { createDays } = require('./lib/days');
+const { createSensors } = require('./lib/sensors');
 
 const INGRESS_GATEWAY = '172.30.32.2';
 
@@ -15,6 +16,7 @@ function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, 
   const store = createStore(db, { now });
   const ctx = { db, ha, store, version, devMode, now, dataDir, sessions: createSessions({ now }), throttle: createThrottle({ now }), ...extra };
   ctx.days = createDays(store, { ha });
+  ctx.sensors = createSensors(store, ctx.days, { ha });
   const app = express();
   app.disable('x-powered-by');
   app.locals.ctx = ctx;
