@@ -4,6 +4,8 @@ const { schemaVersion } = require('./lib/db');
 const { createStore, HttpError } = require('./lib/store');
 const { createSessions, createThrottle } = require('./lib/auth');
 const { adminRouter } = require('./routes/admin');
+const { dayRouter } = require('./routes/day');
+const { createDays } = require('./lib/days');
 
 const INGRESS_GATEWAY = '172.30.32.2';
 
@@ -12,6 +14,7 @@ const normalizeIp = (ip) => (ip || '').replace(/^::ffff:/, '');
 function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, extra = {} }) {
   const store = createStore(db, { now });
   const ctx = { db, ha, store, version, devMode, now, dataDir, sessions: createSessions({ now }), throttle: createThrottle({ now }), ...extra };
+  ctx.days = createDays(store, { ha });
   const app = express();
   app.disable('x-powered-by');
   app.locals.ctx = ctx;
@@ -42,6 +45,7 @@ function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, 
     res.json(store.areas.list(false).map((a) => ({ ...a, lists: lists.filter((l) => l.area_id === a.id) })));
   });
 
+  app.use('/api', dayRouter(ctx));
   app.use('/api/admin', adminRouter(ctx));
 
   app.use(express.static(path.join(__dirname, 'public')));

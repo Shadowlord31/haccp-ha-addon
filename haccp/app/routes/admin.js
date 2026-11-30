@@ -63,6 +63,9 @@ function adminRouter(ctx) {
   r.post('/staff', (req, res) => res.status(201).json(store.staff.create(req.body.name, ACTOR)));
   r.patch('/staff/:id', (req, res) => res.json(store.staff.update(Number(req.params.id), req.body, ACTOR)));
 
+  r.post('/corrections', (req, res) => res.json(ctx.days.correct({ ...req.body, by: ACTOR })));
+  r.get('/corrections', (req, res) => res.json(ctx.days.corrections(req.query)));
+
   r.get('/sensors', async (req, res) => {
     const q = String(req.query.q || '').toLowerCase();
     let all;

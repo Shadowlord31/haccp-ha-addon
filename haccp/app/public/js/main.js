@@ -1,6 +1,7 @@
 import { h, clear } from './dom.js';
 import { api } from './api.js';
 import { renderAdmin } from './admin.js';
+import { renderDay } from './day.js';
 
 const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
@@ -35,7 +36,7 @@ async function go(tab) {
   if (tab === 'admin') { await renderAdmin(view); renderWho(); return; }
   if (tab === 'stats') { view.append(h('div', { class: 'msg' }, 'Statistik folgt in einer späteren Phase.')); return; }
   const area = areas.find((a) => `a${a.id}` === tab);
-  if (area) view.append(h('div', { class: 'msg' }, `Tagesliste für "${area.name}" folgt in einer späteren Phase.`));
+  if (area) await renderDay(view, area, who, null);
 }
 
 async function start() {

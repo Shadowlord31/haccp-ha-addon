@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Phase 2 (Tagesliste): Tagesansicht je Bereich mit Fortschritt, Antwort-Buttons, Zahlenfeld für Temperaturen und Freitext. Jede Eingabe wird sofort gespeichert; bei fehlender Verbindung wartet sie in einer Warteschlange im Browser und wird nachgereicht.
+- Abweichungen verlangen eine Korrekturmaßnahme als Text. Tagesabschluss prüft Pflichtfelder, verlangt den Namen und sperrt die Liste.
+- Offene Tage und Tage ohne Eintrag werden angezeigt, späte Eingaben tragen "Nachtrag" mit echter Uhrzeit. Ruhetage zählen nicht als fehlend.
+- "Heute neu aufbauen" übernimmt Vorlagenänderungen und behält Werte. Änderungen an Vorlagen gelten sonst erst ab dem nächsten Tag.
+- Korrekturen abgeschlossener Tage nur durch den Admin mit Begründung; alter und neuer Wert bleiben erhalten.
+- Events an Home Assistant: haccp_abweichung und haccp_abschluss.
+
 ## 0.1.0
 
 - Phase 1 (Admin): Bereiche, Listen und Felder anlegen, sortieren, kopieren und deaktivieren. Feldtypen: Temperatur manuell, Temperatur aus HA, Auswahl, Checkliste, Freitext, Tabelle.

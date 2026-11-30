@@ -41,3 +41,10 @@ th, td { border: 1px solid var(--line); padding: .35rem; text-align: left; verti
 .progress { height: 14px; background: #cfd8dc; border-radius: 7px; overflow: hidden; margin: .4rem 0; }
 .progress > div { height: 100%; background: var(--ok); }
 canvas { max-width: 100%; }
+
+#sync.warn { background: #ffe0b2; }
+#sync.bad { background: #ffcdd2; }
+.progress { height: .8rem; background: #eceff1; border-radius: .4rem; overflow: hidden; }
+.progress > div { height: 100%; background: var(--ok); }
+.small { font-size: .8rem; }
+input.num { max-width: 12rem; font-size: 1.4rem; }
