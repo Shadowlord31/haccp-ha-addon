@@ -8,6 +8,9 @@ const { dayRouter } = require('./routes/day');
 const { createDays } = require('./lib/days');
 const { createSensors } = require('./lib/sensors');
 const { createExports } = require('./lib/exports');
+const { createStats } = require('./lib/stats');
+
+const { addDays } = require('./lib/time');
 
 const INGRESS_GATEWAY = '172.30.32.2';
 
@@ -19,6 +22,7 @@ function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, 
   ctx.days = createDays(store, { ha });
   ctx.sensors = createSensors(store, ctx.days, { ha });
   ctx.exports = createExports(store, ctx.days, { dataDir, shareDir: ctx.shareDir || process.env.SHARE_DIR || '/share/haccp', version, ha });
+  ctx.stats = createStats(store);
   const app = express();
   app.disable('x-powered-by');
   app.locals.ctx = ctx;
@@ -49,6 +53,11 @@ function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, 
     res.json(store.areas.list(false).map((a) => ({ ...a, lists: lists.filter((l) => l.area_id === a.id) })));
   });
 
+  app.get('/api/stats', (req, res) => {
+    const to = req.query.to || store.today();
+    res.json(ctx.stats.compute({ areaId: req.query.areaId, from: req.query.from || addDays(to, -29), to }));
+  });
+  app.use('/vendor', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist'), { index: false }));
   app.use('/api', dayRouter(ctx));
   app.use('/api/admin', adminRouter(ctx));
 

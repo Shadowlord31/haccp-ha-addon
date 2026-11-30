@@ -11,7 +11,7 @@ const port = Number(process.env.PORT || 8099);
 
 const db = openDb(dataDir);
 const ha = devMode ? createSimulatedClient() : createSupervisorClient({ token });
-const app = createApp({ db, ha, version: pkg.version, devMode });
+const app = createApp({ db, ha, version: pkg.version, devMode, dataDir });
 
 app.locals.ctx.sensors.start();
 app.locals.ctx.exports.start();

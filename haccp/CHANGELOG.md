@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Phase 5 (Statistik): Auswertung nach Zeitraum und Bereich mit Abschlussquote, zu spät abgeschlossenen, offenen und fehlenden Tagen, Temperaturverläufen mit Grenzlinien (Chart.js lokal, ohne CDN) und Abweichungen je Kontrollpunkt.
+- Fehlerbehebung: Der Start in Version 0.4.0 brach ab, weil das Datenverzeichnis nicht an die App übergeben wurde.
+
 ## 0.4.0
 
 - Phase 4 (PDF und NAS): Zwischenexport als PDF für einen frei gewählten Zeitraum je Bereich, mit Download im Admin. Das PDF zeigt Werte mit Name, Zeit, Nachtrag, Abweichungen samt Maßnahme, Korrekturen mit altem und neuem Wert sowie nicht abgeschlossene und fehlende Tage.
