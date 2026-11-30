@@ -7,6 +7,7 @@ const { adminRouter } = require('./routes/admin');
 const { dayRouter } = require('./routes/day');
 const { createDays } = require('./lib/days');
 const { createSensors } = require('./lib/sensors');
+const { createExports } = require('./lib/exports');
 
 const INGRESS_GATEWAY = '172.30.32.2';
 
@@ -17,6 +18,7 @@ function createApp({ db, ha, version, devMode = false, now = Date.now, dataDir, 
   const ctx = { db, ha, store, version, devMode, now, dataDir, sessions: createSessions({ now }), throttle: createThrottle({ now }), ...extra };
   ctx.days = createDays(store, { ha });
   ctx.sensors = createSensors(store, ctx.days, { ha });
+  ctx.exports = createExports(store, ctx.days, { dataDir, shareDir: ctx.shareDir || process.env.SHARE_DIR || '/share/haccp', version, ha });
   const app = express();
   app.disable('x-powered-by');
   app.locals.ctx = ctx;

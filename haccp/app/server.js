@@ -14,6 +14,7 @@ const ha = devMode ? createSimulatedClient() : createSupervisorClient({ token })
 const app = createApp({ db, ha, version: pkg.version, devMode });
 
 app.locals.ctx.sensors.start();
+app.locals.ctx.exports.start();
 app.listen(port, () => {
   console.log(`HACCP ${pkg.version} läuft auf Port ${port} (${devMode ? 'Entwicklungsmodus, simulierte Sensoren' : 'Home Assistant'})`);
 });

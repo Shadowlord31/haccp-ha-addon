@@ -66,6 +66,15 @@ function adminRouter(ctx) {
   r.post('/corrections', (req, res) => res.json(ctx.days.correct({ ...req.body, by: ACTOR })));
   r.get('/corrections', (req, res) => res.json(ctx.days.corrections(req.query)));
 
+  r.get('/exports', (req, res) => res.json(ctx.exports.list()));
+  r.post('/exports', async (req, res) => res.status(201).json(await ctx.exports.generate({ areaId: req.body.areaId, from: req.body.from, to: req.body.to, kind: 'zwischen', by: ACTOR })));
+  r.get('/exports/:id/download', (req, res) => {
+    const { row, full } = ctx.exports.filePath(req.params.id);
+    res.download(full, row.file, { dotfiles: 'allow' });
+  });
+  r.post('/exports/:id/nas', async (req, res) => { ctx.exports.filePath(req.params.id); res.json(await ctx.exports.toNas(Number(req.params.id))); });
+  r.get('/nas/check', (req, res) => res.json(ctx.exports.checkTarget()));
+
   r.get('/sensors', async (req, res) => {
     const q = String(req.query.q || '').toLowerCase();
     let all;

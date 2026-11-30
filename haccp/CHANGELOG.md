@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Phase 4 (PDF und NAS): Zwischenexport als PDF für einen frei gewählten Zeitraum je Bereich, mit Download im Admin. Das PDF zeigt Werte mit Name, Zeit, Nachtrag, Abweichungen samt Maßnahme, Korrekturen mit altem und neuem Wert sowie nicht abgeschlossene und fehlende Tage.
+- Monatsexport: am Monatsersten wird der Vormonat je Bereich automatisch erzeugt, auch nachgeholt, wenn das Add-on gestoppt war.
+- Optionaler NAS-Export nach /share/haccp/JJJJ/MM/ (Markerdatei .haccp-ziel nötig, kein Überschreiben, stündlicher neuer Versuch, "Ziel prüfen"). Bei Fehlern wird das Event haccp_export_fehler ausgelöst. PDFs bleiben immer unter /data herunterladbar.
+
 ## 0.3.0
 
 - Phase 3 (Sensoren und Tabelle): Messzeiten für HA-Sensoren werden jede Minute geprüft und automatisch erfasst. Ist der Sensor nicht erreichbar oder die Messzeit länger als 30 Minuten verpasst, steht dort "Ausfall".
