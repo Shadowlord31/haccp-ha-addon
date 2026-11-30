@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Neue Oberfläche: dunkles Design passend zu Home Assistant, Tablet zuerst (größere Abstände und Touch-Flächen, Feldkarten mit grünem/rotem Rand für erledigt/Abweichung).
+- Stylesheet neu aufgebaut: doppelte Regeln entfernt, Feldkarten (`.fcard`) und Eingabefelder getrennt (`.field` entfällt).
+
 ## 0.5.1
 
 - Fehlerbehebung: In der Tagesliste erschien "nullnullnull". Alle Oberflächen-Bausteine laufen jetzt über den zentralen Helfer `add`, der leere Werte auslässt (mit Test).

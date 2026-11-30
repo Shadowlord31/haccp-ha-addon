@@ -90,7 +90,7 @@ function drawList(l, data, who, closed, reload) {
   const actionBox = (f, rowKey, entry) => {
     const need = entry && entry.deviation;
     if (!need) return null;
-    const ta = h('textarea', { class: 'field', placeholder: 'Korrekturmaßnahme (Pflicht)', rows: '2', disabled: closed }, entry.action || '');
+    const ta = h('textarea', { placeholder: 'Korrekturmaßnahme (Pflicht)', rows: '2', disabled: closed }, entry.action || '');
     if (!closed) ta.addEventListener('change', () => save({ fieldId: f.id, rowKey, action: ta.value }));
     return h('div', { class: 'msg err' }, h('strong', {}, 'Abweichung. '), ta);
   };
@@ -113,10 +113,12 @@ function drawList(l, data, who, closed, reload) {
   };
 
   for (const f of l.template.fields) {
-    const box = h('div', { class: 'cl-row' }, h('label', { class: 'f' }, f.label, f.required ? ' *' : ''));
+    const own = l.entries.filter((e) => e.field_id === f.id);
+    const state = own.some((e) => e.deviation) ? ' dev' : own.some((e) => e.value !== null && e.value !== '') ? ' done' : '';
+    const box = h('div', { class: 'fcard' + state }, h('div', { class: 'label' }, f.label, f.required ? h('span', { class: 'req' }, ' *') : null));
     if (f.type === 'temp_manual') {
       const e = get(f.id);
-      const inp = h('input', { class: 'field num', type: 'text', inputmode: 'decimal', placeholder: f.config.unit, value: e ? e.value : '', disabled: closed });
+      const inp = h('input', { class: 'num', type: 'text', inputmode: 'decimal', placeholder: f.config.unit, value: e ? e.value : '', disabled: closed });
       if (!closed) inp.addEventListener('change', () => { if (save({ fieldId: f.id, value: inp.value })) setTimeout(() => reload(), 400); });
       add(box, inp, h('span', { class: 'muted small' }, f.config.min !== null || f.config.max !== null ? ` Soll ${f.config.min ?? '…'} bis ${f.config.max ?? '…'} ${f.config.unit}` : ''), meta(e), actionBox(f, '', e), corr(f, '', '', e));
     } else if (f.type === 'temp_ha') {
@@ -129,12 +131,12 @@ function drawList(l, data, who, closed, reload) {
             if (!who()) { alert('Bitte oben den eigenen Namen wählen.'); return; }
             try { await api('POST', 'day/measure', { dayId, fieldId: f.id, rowKey: t, by: who() }); reload(); } catch (err) { alert(err.message); }
           } }, 'Jetzt abrufen'));
-          const man = h('input', { class: 'field num', type: 'text', inputmode: 'decimal', placeholder: 'manuell' });
+          const man = h('input', { class: 'num', type: 'text', inputmode: 'decimal', placeholder: 'manuell' });
           man.addEventListener('change', () => { if (save({ fieldId: f.id, rowKey: t, value: man.value })) setTimeout(() => reload(), 400); });
           add(row, man);
         }
         if (ok && !closed) {
-          const c = h('input', { class: 'field', type: 'text', placeholder: 'Kommentar', value: e.comment || '' });
+          const c = h('input', { type: 'text', placeholder: 'Kommentar', value: e.comment || '' });
           c.addEventListener('change', () => save({ fieldId: f.id, rowKey: t, comment: c.value }));
           add(row, c);
         } else if (e && e.comment) add(row, h('span', { class: 'muted small' }, e.comment));
@@ -151,7 +153,7 @@ function drawList(l, data, who, closed, reload) {
       }
     } else if (f.type === 'text') {
       const e = get(f.id);
-      const ta = h('textarea', { class: 'field', rows: '3', placeholder: f.config.hint || '', disabled: closed }, e ? e.value : '');
+      const ta = h('textarea', { rows: '3', placeholder: f.config.hint || '', disabled: closed }, e ? e.value : '');
       if (!closed) ta.addEventListener('change', () => save({ fieldId: f.id, value: ta.value }));
       add(box, ta, meta(e), corr(f, '', '', e));
     } else if (f.type === 'table') {
