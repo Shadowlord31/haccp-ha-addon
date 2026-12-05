@@ -49,7 +49,7 @@ export async function renderDay(view, area, who, date) {
     h('p', { class: 'muted' }, `${data.progress.done} von ${data.progress.total} erledigt`),
     closed ? h('p', { class: 'badge ok' }, `Abgeschlossen von ${data.closedBy} am ${fmtTime(data.closedAt)}`) : null));
 
-  if (!data.lists.length) add(view, h('div', { class: 'msg' }, 'Für diesen Bereich gibt es noch keine aktive Liste.'));
+  if (!data.lists.length) add(view, h('div', { class: 'msg' }, 'Für diesen Bereich gibt es noch kein aktives Modul.'));
 
   for (const l of data.lists) add(view, drawList(l, data, who, closed, reload));
 
@@ -77,7 +77,7 @@ export async function renderDay(view, area, who, date) {
 }
 
 function drawList(l, data, who, closed, reload) {
-  const card = h('div', { class: 'card' }, h('h3', {}, l.template.list.name));
+  const card = h('div', { class: 'card' }, h('h3', {}, l.template.list.name, ' ', h('span', { class: 'muted' }, `${l.progress.done} von ${l.progress.total}`)));
   const dayId = l.day.id;
   const get = (fieldId, rowKey = '', col = '') => l.entries.find((e) => e.field_id === fieldId && e.row_key === rowKey && e.col === col);
 
@@ -88,7 +88,7 @@ function drawList(l, data, who, closed, reload) {
   };
 
   const actionBox = (f, rowKey, entry) => {
-    const need = entry && entry.deviation;
+    const need = entry && (entry.deviation || (f.type === 'number' && f.config.requireAction && entry.below));
     if (!need) return null;
     const ta = h('textarea', { placeholder: 'Korrekturmaßnahme (Pflicht)', rows: '2', disabled: closed }, entry.action || '');
     if (!closed) ta.addEventListener('change', () => save({ fieldId: f.id, rowKey, action: ta.value }));
@@ -121,6 +121,19 @@ function drawList(l, data, who, closed, reload) {
       const inp = h('input', { class: 'num', type: 'text', inputmode: 'decimal', placeholder: f.config.unit, value: e ? e.value : '', disabled: closed });
       if (!closed) inp.addEventListener('change', () => { if (save({ fieldId: f.id, value: inp.value })) setTimeout(() => reload(), 400); });
       add(box, inp, h('span', { class: 'muted small' }, f.config.min !== null || f.config.max !== null ? ` Soll ${f.config.min ?? '…'} bis ${f.config.max ?? '…'} ${f.config.unit}` : ''), meta(e), actionBox(f, '', e), corr(f, '', '', e));
+    } else if (f.type === 'number') {
+      const e = get(f.id);
+      const target = f.config.target;
+      const unit = f.config.unit ? ' ' + f.config.unit : '';
+      const isBelow = (v) => { const n = Number(String(v).replace(',', '.')); return target !== null && target !== undefined && String(v).trim() !== '' && !Number.isNaN(n) && n < target; };
+      const inp = h('input', { class: 'num' + (e && e.below ? ' below' : ''), type: 'text', inputmode: 'decimal', placeholder: f.config.unit, value: e ? e.value : '', disabled: closed });
+      const remark = h('input', { type: 'text', placeholder: 'Bemerkung (optional)', value: e && e.comment ? e.comment : '', disabled: closed });
+      inp.addEventListener('input', () => inp.classList.toggle('below', isBelow(inp.value)));
+      if (!closed) {
+        inp.addEventListener('change', () => { if (save({ fieldId: f.id, value: inp.value, ...(remark.value.trim() ? { comment: remark.value } : {}) })) setTimeout(() => reload(), 400); });
+        remark.addEventListener('change', () => { if ((e || inp.value.trim()) && save({ fieldId: f.id, comment: remark.value })) setTimeout(() => reload(), 400); });
+      }
+      add(box, h('div', { class: 'row' }, inp, target !== null && target !== undefined ? h('span', { class: 'muted' }, 'Soll ' + target + unit) : null, e && e.below ? h('span', { class: 'badge bad' }, 'unter Soll') : null), meta(e), remark, actionBox(f, '', e), corr(f, '', '', e));
     } else if (f.type === 'temp_ha') {
       for (const t of f.config.times) {
         const e = get(f.id, t);

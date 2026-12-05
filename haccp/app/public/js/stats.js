@@ -64,7 +64,8 @@ async function draw(out, data) {
       const canvas = h('canvas', { height: '110' });
       add(out, h('div', { class: 'card' }, h('h3', {}, `${first.field} (${first.list}, ${first.area})`), canvas));
       const labels = pts.map((p) => `${fmtDate(p.date)} ${p.slot && /^\d\d:\d\d$/.test(p.slot) ? p.slot : ''}`.trim());
-      const datasets = [{ label: `Messwert ${first.unit}`, data: pts.map((p) => p.value), borderColor: '#1565c0', backgroundColor: '#1565c0', tension: 0.2, pointRadius: 3 }];
+      const datasets = [{ label: `Messwert ${first.unit}`, data: pts.map((p) => p.value), borderColor: '#03a9f4', backgroundColor: '#03a9f4', tension: 0.2, pointRadius: 3 }];
+      if (first.target !== null && first.target !== undefined) datasets.push({ label: 'Soll', data: pts.map(() => first.target), borderColor: '#4caf50', borderDash: [6, 4], pointRadius: 0 });
       if (first.max !== null && first.max !== undefined) datasets.push({ label: 'Obergrenze', data: pts.map(() => first.max), borderColor: '#c62828', borderDash: [6, 4], pointRadius: 0 });
       if (first.min !== null && first.min !== undefined) datasets.push({ label: 'Untergrenze', data: pts.map(() => first.min), borderColor: '#ef6c00', borderDash: [6, 4], pointRadius: 0 });
       charts.push(new Chart(canvas, { type: 'line', data: { labels, datasets }, options: { responsive: true, animation: false } }));
@@ -73,9 +74,14 @@ async function draw(out, data) {
     add(out, h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Keine Temperaturwerte im Zeitraum.')));
   }
 
-  add(out, h('div', { class: 'card' }, h('h3', {}, 'Abweichungen je Kontrollpunkt'),
+  add(out, h('div', { class: 'card' }, h('h3', {}, 'Unter Soll'),
+    data.belowTarget.length ? h('table', {},
+      h('thead', {}, h('tr', {}, ['Bereich', 'Modul', 'Feld', 'Soll', 'Messungen', 'unter Soll', 'mit Maßnahme'].map((t) => h('th', {}, t)))),
+      h('tbody', {}, data.belowTarget.map((b) => h('tr', {}, h('td', {}, b.area), h('td', {}, b.list), h('td', {}, b.point), h('td', {}, `${b.target}${b.unit ? ` ${b.unit}` : ''}`), h('td', {}, b.total), h('td', {}, b.count), h('td', {}, b.withAction)))))
+      : h('p', { class: 'muted' }, 'Keine Felder mit Sollwert oder keine Messungen im Zeitraum.')),
+    h('div', { class: 'card' }, h('h3', {}, 'Abweichungen je Kontrollpunkt'),
     data.deviations.length ? h('table', {},
-      h('thead', {}, h('tr', {}, ['Bereich', 'Liste', 'Kontrollpunkt', 'Anzahl', 'mit Maßnahme'].map((t) => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, ['Bereich', 'Modul', 'Kontrollpunkt', 'Anzahl', 'mit Maßnahme'].map((t) => h('th', {}, t)))),
       h('tbody', {}, data.deviations.map((d) => h('tr', {}, h('td', {}, d.area), h('td', {}, d.list), h('td', {}, d.point), h('td', {}, d.count), h('td', {}, d.withAction)))))
       : h('p', { class: 'muted' }, 'Keine Abweichungen im Zeitraum.')));
 }

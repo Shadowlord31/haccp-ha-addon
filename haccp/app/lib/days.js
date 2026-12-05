@@ -1,5 +1,5 @@
 const { HttpError } = require('./store');
-const { isDeviation, validateValue, missingForClose } = require('./rules');
+const { isDeviation, belowTarget, validateValue, missingForClose } = require('./rules');
 const { hhmm, dayEnd, addDays, dateRange, isValidDate } = require('./time');
 
 function createDays(store, { ha, log = console } = {}) {
@@ -59,7 +59,7 @@ function createDays(store, { ha, log = console } = {}) {
     const settings = store.getSettings();
     const lists = activeLists(areaId, date).map((l) => ensureDay(date, l.id));
     const out = lists.map((day) => {
-      const entries = entriesOf(day.id).map((e) => ({ ...e, deviation: isDeviationEntry(day.template, e) }));
+      const entries = entriesOf(day.id).map((e) => ({ ...e, deviation: isDeviationEntry(day.template, e), below: isBelowEntry(day.template, e) }));
       return { day: { id: day.id, date: day.date, status: day.status, closed_by: day.closed_by, closed_at: day.closed_at }, template: day.template, entries, progress: progressOf(day.template, entries) };
     });
     const closed = out.length > 0 && out.every((l) => l.day.status === 'closed');
@@ -75,6 +75,11 @@ function createDays(store, { ha, log = console } = {}) {
   function isDeviationEntry(template, entry) {
     const f = template.fields.find((x) => x.id === entry.field_id);
     return f ? isDeviation(f, entry) : false;
+  }
+
+  function isBelowEntry(template, entry) {
+    const f = template.fields.find((x) => x.id === entry.field_id);
+    return f ? belowTarget(f, entry) : false;
   }
 
   async function saveEntry(input) {
@@ -129,14 +134,14 @@ function createDays(store, { ha, log = console } = {}) {
       const area = store.areas.get(day.template.list.area_id);
       await fire('haccp_abweichung', { bereich: area?.name, liste: day.template.list.name, feld: field.label, zeile: rowKey, wert: saved.value, datum: day.date });
     }
-    return { ...saved, deviation };
+    return { ...saved, deviation, below: belowTarget(field, saved) };
   }
 
   async function closeArea({ areaId, date, by }) {
     const name = requireStaff(by);
     const v = view(areaId, date);
     if (v.status === 'closed') throw new HttpError(409, 'Der Tag ist bereits abgeschlossen');
-    if (!v.lists.length) throw new HttpError(409, 'Keine aktive Liste in diesem Bereich');
+    if (!v.lists.length) throw new HttpError(409, 'Kein aktives Modul in diesem Bereich');
     const nowHm = hhmm(now());
     const missing = [];
     for (const l of v.lists) {

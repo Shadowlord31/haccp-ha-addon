@@ -61,3 +61,9 @@ export function columnsEditor(columns) {
   }));
   return { el, get };
 }
+
+export function valuesEditor(values, { type = 'text', placeholder = '', addLabel = '+ Eintrag', blank = '' } = {}) {
+  const items = values.map((value) => ({ value }));
+  const el = rowEditor(items, (it) => [h('input', { type, value: it.value, placeholder, onInput: (e) => { it.value = e.target.value; } })], addLabel, () => ({ value: blank }));
+  return { el, get: () => items.map((i) => String(i.value).trim()).filter(Boolean) };
+}

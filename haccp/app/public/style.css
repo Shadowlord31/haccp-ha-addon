@@ -22,6 +22,7 @@ input[type=text], input[type=number], input[type=password], input[type=date], in
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--pri); border-color: transparent; }
 input[type=checkbox] { width: 26px; height: 26px; min-height: 0; padding: 0; vertical-align: middle; accent-color: var(--pri); }
 input.num { max-width: 160px; font-size: 24px; text-align: center; }
+input.below { color: var(--bad); border-color: var(--bad); }
 input:disabled, textarea:disabled, select:disabled { opacity: .6; }
 label.f { display: block; margin: 16px 0 6px; font-weight: 600; color: var(--muted); font-size: 14px; }
 label.check { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--muted); }

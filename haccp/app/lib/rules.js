@@ -1,4 +1,4 @@
-const FIELD_TYPES = ['temp_manual', 'temp_ha', 'choice', 'checklist', 'text', 'table'];
+const FIELD_TYPES = ['temp_manual', 'temp_ha', 'number', 'choice', 'checklist', 'text', 'table'];
 const COLUMN_TYPES = ['text', 'number', 'date', 'time', 'choice'];
 
 const numOrNull = (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
@@ -11,6 +11,11 @@ function normalizeConfig(type, raw = {}) {
     cfg.min = numOrNull(raw.min);
     cfg.max = numOrNull(raw.max);
     cfg.unit = String(raw.unit || '°C').slice(0, 10);
+  }
+  if (type === 'number') {
+    cfg.unit = String(raw.unit ?? '').trim().slice(0, 10);
+    cfg.target = numOrNull(typeof raw.target === 'string' ? raw.target.replace(',', '.') : raw.target);
+    cfg.requireAction = raw.requireAction === true;
   }
   if (type === 'temp_ha') {
     cfg.sensor = String(raw.sensor || '').trim();
@@ -64,12 +69,20 @@ function isDeviation(field, entry) {
   return false;
 }
 
+function belowTarget(field, entry) {
+  if (field.type !== 'number' || !entry || entry.value === null || entry.value === '' || entry.status === 'ausfall') return false;
+  const t = field.config.target;
+  const v = numOrNull(entry.value);
+  return t !== null && t !== undefined && v !== null && v < t;
+}
+
 function validateValue(field, rowKey, col, value) {
   const c = field.config;
   const v = value === null || value === undefined ? '' : String(value).trim();
   switch (field.type) {
     case 'temp_manual':
     case 'temp_ha':
+    case 'number':
       if (v !== '' && numOrNull(v.replace(',', '.')) === null) throw new Error('Bitte eine Zahl eingeben');
       return v.replace(',', '.');
     case 'choice':
@@ -119,7 +132,13 @@ function missingForClose(template, entries, nowHm, isCurrentDay) {
       if (isDeviation(f, e) && !(e.action && e.action.trim())) missing.push(`${f.label}: Korrekturmaßnahme fehlt`);
     }
   }
+  for (const f of template.fields) {
+    if (f.type !== 'number' || !f.config.requireAction) continue;
+    for (const e of entries.filter((x) => x.field_id === f.id)) {
+      if (belowTarget(f, e) && !(e.action && e.action.trim())) missing.push(`${f.label}: Korrekturmaßnahme fehlt`);
+    }
+  }
   return missing;
 }
 
-module.exports = { FIELD_TYPES, normalizeConfig, isDeviation, validateValue, missingForClose, numOrNull };
+module.exports = { FIELD_TYPES, normalizeConfig, isDeviation, belowTarget, validateValue, missingForClose, numOrNull };

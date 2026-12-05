@@ -1,5 +1,5 @@
 const PDFDocument = require('pdfkit');
-const { isDeviation } = require('./rules');
+const { isDeviation, belowTarget } = require('./rules');
 const { dateRange } = require('./time');
 
 const de = (date) => date.split('-').reverse().join('.');
@@ -7,12 +7,13 @@ const stamp = (iso) => (iso ? new Date(iso).toLocaleString('de-DE', { day: '2-di
 
 function entryLine(f, e, rowLabel) {
   const parts = [];
-  const value = e.status === 'ausfall' ? 'Ausfall' : `${e.value ?? ''}${f.type.startsWith('temp') && e.value ? ` ${f.config.unit}` : ''}`;
+  const value = e.status === 'ausfall' ? 'Ausfall' : `${e.value ?? ''}${(f.type.startsWith('temp') || f.type === 'number') && e.value && f.config.unit ? ` ${f.config.unit}` : ''}`;
   parts.push(`${rowLabel ? `${rowLabel}: ` : ''}${value}`);
   parts.push([e.by, stamp(e.ts)].filter(Boolean).join(', '));
   if (e.late) parts.push('NACHTRAG');
   if (e.source === 'ha') parts.push('automatisch');
   if (isDeviation(f, e)) parts.push('ABWEICHUNG');
+  if (belowTarget(f, e)) parts.push('UNTER SOLL');
   let line = parts.join(' | ');
   if (e.action) line += `\n    Maßnahme: ${e.action}`;
   if (e.comment) line += `\n    Kommentar: ${e.comment}`;
@@ -49,11 +50,13 @@ function buildPdf({ area, from, to, data, version, generatedAt }) {
 
   const missing = data.filter((d) => !d.rest && !d.days.length).map((d) => de(d.date));
   const open = data.filter((d) => d.days.some((x) => x.status === 'open')).map((d) => de(d.date));
+  const below = data.reduce((n, d) => n + d.days.reduce((m, day) => m + day.entries.filter((e) => { const f = day.template.fields.find((x) => x.id === e.field_id); return f && belowTarget(f, e); }).length, 0), 0);
   doc.fontSize(12).text('Übersicht', { underline: true });
   doc.fontSize(10)
     .text(`Tage mit Eintrag: ${data.filter((d) => d.days.length).length} · Ruhetage: ${data.filter((d) => d.rest).length}`)
     .text(`Nicht abgeschlossene Tage: ${open.length ? open.join(', ') : 'keine'}`)
-    .text(`Tage ohne Dokumentation: ${missing.length ? missing.join(', ') : 'keine'}`).moveDown();
+    .text(`Tage ohne Dokumentation: ${missing.length ? missing.join(', ') : 'keine'}`)
+    .text(`Werte unter Soll: ${below}`).moveDown();
 
   for (const d of data) {
     if (!d.days.length) continue;
@@ -66,7 +69,8 @@ function buildPdf({ area, from, to, data, version, generatedAt }) {
       doc.moveDown(0.3).fontSize(11).text(day.template.list.name, { continued: false });
       for (const f of day.template.fields) {
         const es = day.entries.filter((e) => e.field_id === f.id);
-        doc.fontSize(9).fillColor('#444').text(f.label).fillColor('#000');
+        const soll = f.type === 'number' && f.config.target !== null && f.config.target !== undefined ? ` (Soll ${f.config.target}${f.config.unit ? ` ${f.config.unit}` : ''})` : '';
+        doc.fontSize(9).fillColor('#444').text(f.label + soll).fillColor('#000');
         if (!es.length) { doc.text('    – kein Eintrag', { oblique: true }); continue; }
         const label = (e) => {
           if (f.type === 'checklist') return f.config.rows.find((r) => r.id === e.row_key)?.label || e.row_key;
@@ -96,4 +100,4 @@ function buildPdf({ area, from, to, data, version, generatedAt }) {
   return done;
 }
 
-module.exports = { buildPdf, collect };
+module.exports = { buildPdf, collect, entryLine };

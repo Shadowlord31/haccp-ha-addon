@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Konzept Module: Eine Tagesliste besteht aus Modulen (Titel plus eigene Felder). Admin: anlegen, umbenennen, kopieren, sortieren, deaktivieren. Neue und geänderte Module erscheinen heute sofort, solange der Tag noch keine Einträge hat.
+- Neuer Feldtyp "Zahl mit Sollwert": Der Sollwert ist nur ein Hinweis, jeder Wert lässt sich eintragen. Werte unter Soll erscheinen rot, im PDF ("UNTER SOLL", Zähler in der Übersicht) und in der Statistik (Tabelle "Unter Soll", Soll-Linie im Diagramm). Optionale Bemerkung je Feld. Admin-Schalter "Korrekturmaßnahme verlangen" je Feld, Standard aus; nur wenn er an ist, verlangt der Tagesabschluss bei Wert unter Soll eine Maßnahme.
+- Admin: Messzeiten und Ruhetage werden zeilenweise statt als Textblock bearbeitet. Oberfläche spricht von "Modulen".
+- Tagesliste: Fortschritt je Modul, Zahlentastatur bei Zahlenfeldern.
+
 ## 0.6.0
 
 - Neue Oberfläche: dunkles Design passend zu Home Assistant, Tablet zuerst (größere Abstände und Touch-Flächen, Feldkarten mit grünem/rotem Rand für erledigt/Abweichung).

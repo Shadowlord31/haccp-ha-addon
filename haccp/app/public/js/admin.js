@@ -1,18 +1,18 @@
 import { h, clear, add } from './dom.js';
 import { api, auth, setAdminToken, download } from './api.js';
 import { fmtTime } from './dom.js';
-import { answerEditor, rowsEditor, columnsEditor } from './editors.js';
+import { answerEditor, rowsEditor, columnsEditor, valuesEditor } from './editors.js';
 
 const TYPE_LABEL = {
   temp_manual: 'Temperatur manuell',
   temp_ha: 'Temperatur aus HA',
+  number: 'Zahl mit Sollwert',
   choice: 'Auswahl',
   checklist: 'Checkliste (Matrix)',
   text: 'Freitext',
   table: 'Tabelle',
 };
 const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 let root;
 let S = null;
@@ -39,7 +39,7 @@ async function draw() {
   const areaLists = S.lists.filter((l) => l.area_id === sel.areaId);
   if (!areaLists.find((l) => l.id === sel.listId)) sel.listId = areaLists[0]?.id ?? null;
 
-  const tabs = [['listen', 'Listen und Felder'], ['staff', 'Mitarbeiter'], ['settings', 'Einstellungen'], ['export', 'PDF und Export'], ['korr', 'Korrekturen']];
+  const tabs = [['listen', 'Module und Felder'], ['staff', 'Mitarbeiter'], ['settings', 'Einstellungen'], ['export', 'PDF und Export'], ['korr', 'Korrekturen']];
   add(root, 
     h('div', { class: 'row' },
       tabs.map(([k, t]) => h('button', { class: `tab ${sub === k ? 'on' : ''}`, onClick: () => { sub = k; message = null; draw(); } }, t)),
@@ -102,15 +102,15 @@ function drawLists(view) {
   if (!sel.areaId) { add(view, h('div', { class: 'msg' }, 'Lege zuerst einen Bereich an.')); return; }
 
   add(view, h('div', { class: 'card' },
-    h('h3', null, 'Listen'),
+    h('h3', null, 'Module'),
     areaLists.map((l) => h('div', { class: 'row' },
       h('button', { class: `tab grow ${l.id === sel.listId ? 'on' : ''}`, onClick: () => { sel.listId = l.id; sel.editField = undefined; draw(); } }, l.name + (l.active ? '' : ' (inaktiv)')),
       h('button', { class: 'small', onClick: () => { const n = textPrompt('Neuer Name', l.name); if (n) act(() => api('PATCH', `admin/lists/${l.id}`, { name: n })); } }, 'Umbenennen'),
-      h('button', { class: 'small', onClick: () => act(() => api('POST', `admin/lists/${l.id}/copy`), 'Liste kopiert') }, 'Kopieren'),
+      h('button', { class: 'small', onClick: () => act(() => api('POST', `admin/lists/${l.id}/copy`), 'Modul kopiert') }, 'Kopieren'),
       h('button', { class: 'small', onClick: () => act(() => api('PATCH', `admin/lists/${l.id}`, { active: !l.active })) }, l.active ? 'Deaktivieren' : 'Aktivieren'),
       h('button', { class: 'small', onClick: () => moveList(l.id, -1) }, '↑'), h('button', { class: 'small', onClick: () => moveList(l.id, 1) }, '↓'))),
-    h('button', { onClick: () => { const n = textPrompt('Name der neuen Liste'); if (n) act(() => api('POST', 'admin/lists', { areaId: sel.areaId, name: n })); } }, '+ Liste'),
-    h('p', { class: 'muted' }, 'Änderungen an Listen und Feldern gelten ab dem nächsten Tag. Heute läuft mit dem bisherigen Stand (außer "Heute neu aufbauen" in der Tagesliste).')));
+    h('button', { onClick: () => { const n = textPrompt('Name des neuen Moduls'); if (n) act(() => api('POST', 'admin/lists', { areaId: sel.areaId, name: n })); } }, '+ Modul'),
+    h('p', { class: 'muted' }, 'Neue und geänderte Module erscheinen heute sofort, solange der Tag noch keine Einträge hat. Danach gelten Änderungen ab dem nächsten Tag (oder mit "Heute neu aufbauen" in der Tagesliste).')));
 
   if (!list) return;
   add(view, h('div', { class: 'card' },
@@ -157,7 +157,7 @@ function fieldForm(list, field) {
       get = () => ({ min: min.value.replace(',', '.'), max: max.value.replace(',', '.'), unit: unit.value });
       if (t === 'temp_ha') {
         const sensor = h('input', { value: c.sensor || '', placeholder: 'sensor.…' });
-        const times = h('input', { value: (c.times || ['08:00', '15:00']).join(', '), placeholder: '08:00, 15:00' });
+        const times = valuesEditor(c.times || ['08:00', '15:00'], { type: 'time', addLabel: '+ Messzeit', blank: '12:00' });
         const results = h('div');
         const search = async () => {
           clear(results);
@@ -170,10 +170,18 @@ function fieldForm(list, field) {
           } catch (e) { add(results, h('div', { class: 'msg err' }, e.message)); }
         };
         add(cfg, h('label', { class: 'f' }, 'Sensor'), h('div', { class: 'row' }, h('div', { class: 'grow' }, sensor), h('button', { onClick: search }, 'Suchen')), results,
-          h('label', { class: 'f' }, 'Messzeiten (HH:MM, durch Komma getrennt)'), times);
+          h('label', { class: 'f' }, 'Messzeiten'), times.el);
         const base = get;
-        get = () => ({ ...base(), sensor: sensor.value, times: times.value.split(',').map((x) => x.trim()).filter(Boolean) });
+        get = () => ({ ...base(), sensor: sensor.value, times: times.get() });
       }
+    } else if (t === 'number') {
+      const unit = h('input', { value: c.unit ?? '°C' });
+      const target = num(c.target);
+      const need = h('input', { type: 'checkbox', checked: Boolean(c.requireAction) });
+      add(cfg, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Sollwert'), target), h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Einheit'), unit)),
+        h('p', { class: 'muted' }, 'Der Sollwert ist nur ein Hinweis. Jeder Wert lässt sich eintragen, auch darunter. Werte unter Soll erscheinen rot, im PDF und in der Statistik.'),
+        h('label', { class: 'check' }, need, ' Korrekturmaßnahme verlangen (nur bei Wert unter Soll, sonst bleibt sie optional)'));
+      get = () => ({ target: target.value.replace(',', '.'), unit: unit.value, requireAction: need.checked });
     } else if (t === 'choice') {
       const ans = answerEditor(c.options || [], c.deviation || []);
       add(cfg, h('label', { class: 'f' }, 'Antworten'), ans.el);
@@ -227,7 +235,7 @@ function drawSettings(view) {
   const st = S.settings;
   const change = h('input', { type: 'time', value: st.changeover });
   const wd = WEEKDAYS.map((n, i) => ({ n, i, box: h('input', { type: 'checkbox', checked: st.restWeekdays.includes(i) }) }));
-  const dates = h('textarea', null, st.restDates.join('\n'));
+  const dates = valuesEditor(st.restDates, { type: 'date', addLabel: '+ Ruhetag', blank: S.today });
   const pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'Neue PIN', autocomplete: 'off' });
   add(view, 
     h('div', { class: 'card' },
@@ -235,9 +243,9 @@ function drawSettings(view) {
       h('p', { class: 'muted' }, 'Eingaben vor dieser Uhrzeit zählen noch zum Vortag.'), change,
       h('h3', null, 'Ruhetage'),
       h('div', { class: 'row' }, wd.map((w) => h('label', null, w.box, ' ', w.n))),
-      h('label', { class: 'f' }, 'Einzelne Ruhetage (JJJJ-MM-TT, einer pro Zeile)'), dates,
+      h('label', { class: 'f' }, 'Einzelne Ruhetage'), dates.el,
       h('div', { class: 'row' }, h('button', { class: 'pri', onClick: () => act(() => api('PATCH', 'admin/settings', {
-        changeover: change.value, restWeekdays: wd.filter((w) => w.box.checked).map((w) => w.i), restDates: lines(dates.value),
+        changeover: change.value, restWeekdays: wd.filter((w) => w.box.checked).map((w) => w.i), restDates: dates.get(),
       }), 'Gespeichert') }, 'Speichern'))),
     h('div', { class: 'card' },
       h('h3', null, 'Admin-PIN ändern'), pin,
