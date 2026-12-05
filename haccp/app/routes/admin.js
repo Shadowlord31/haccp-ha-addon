@@ -49,19 +49,24 @@ function adminRouter(ctx) {
 
   r.post('/areas', (req, res) => res.status(201).json(store.areas.create(req.body.name, ACTOR)));
   r.patch('/areas/:id', (req, res) => res.json(store.areas.update(Number(req.params.id), req.body, ACTOR)));
+  r.delete('/areas/:id', (req, res) => { store.areas.remove(Number(req.params.id), ACTOR); res.json({ ok: true }); });
   r.post('/areas/order', (req, res) => { store.areas.reorder(req.body.ids || [], ACTOR); res.json({ ok: true }); });
 
   r.post('/lists', (req, res) => res.status(201).json(store.lists.create(Number(req.body.areaId), req.body.name, ACTOR)));
   r.patch('/lists/:id', (req, res) => res.json(store.lists.update(Number(req.params.id), req.body, ACTOR)));
+  r.delete('/lists/:id', (req, res) => { store.lists.remove(Number(req.params.id), ACTOR); res.json({ ok: true }); });
   r.post('/lists/:id/copy', (req, res) => res.status(201).json(store.lists.copy(Number(req.params.id), ACTOR)));
   r.post('/lists/order', (req, res) => { store.lists.reorder(Number(req.body.areaId), req.body.ids || [], ACTOR); res.json({ ok: true }); });
 
   r.post('/fields', (req, res) => res.status(201).json(store.fields.create(Number(req.body.listId), req.body, ACTOR)));
   r.patch('/fields/:id', (req, res) => res.json(store.fields.update(Number(req.params.id), req.body, ACTOR)));
+  r.delete('/fields/:id', (req, res) => { store.fields.remove(Number(req.params.id), ACTOR); res.json({ ok: true }); });
   r.post('/fields/order', (req, res) => { store.fields.reorder(Number(req.body.listId), req.body.ids || [], ACTOR); res.json({ ok: true }); });
 
   r.post('/staff', (req, res) => res.status(201).json(store.staff.create(req.body.name, ACTOR)));
   r.patch('/staff/:id', (req, res) => res.json(store.staff.update(Number(req.params.id), req.body, ACTOR)));
+
+  r.delete('/staff/:id', (req, res) => { store.staff.remove(Number(req.params.id), ACTOR); res.json({ ok: true }); });
 
   r.post('/corrections', (req, res) => res.json(ctx.days.correct({ ...req.body, by: ACTOR })));
   r.get('/corrections', (req, res) => res.json(ctx.days.corrections(req.query)));

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Admin: Bereiche, Module, Felder und Mitarbeiter lassen sich jetzt endgültig löschen (Knopf "Löschen" mit Rückfrage), zusätzlich zum Deaktivieren.
+- Schutz der Nachweise: Module mit Einträgen oder abgeschlossenen Tagen, Felder mit Einträgen sowie Bereiche mit Modulen oder PDF-Exporten lassen sich nicht löschen, sondern nur deaktivieren (Hinweis in der Oberfläche). Mitarbeiter lassen sich immer löschen, gespeicherte Einträge behalten den Namen.
+- Jedes Löschen wird im Änderungsprotokoll festgehalten.
+
 ## 0.7.0
 
 - Konzept Module: Eine Tagesliste besteht aus Modulen (Titel plus eigene Felder). Admin: anlegen, umbenennen, kopieren, sortieren, deaktivieren. Neue und geänderte Module erscheinen heute sofort, solange der Tag noch keine Einträge hat.

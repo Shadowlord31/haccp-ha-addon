@@ -95,6 +95,14 @@ function createStore(db, { now = Date.now } = {}) {
       audit(actor, 'bereich_geaendert', { id, old: { name: cur.name, active: cur.active }, new: { name, active } });
       return areas.get(id);
     },
+    remove(id, actor) {
+      const cur = areas.get(id);
+      if (!cur) throw new HttpError(404, 'Bereich nicht gefunden');
+      if (db.prepare('SELECT 1 FROM lists WHERE area_id = ?').get(id)) throw new HttpError(409, 'Der Bereich enthält noch Module. Bitte zuerst die Module löschen.');
+      if (db.prepare('SELECT 1 FROM exports WHERE area_id = ?').get(id)) throw new HttpError(409, 'Zu diesem Bereich gibt es erzeugte PDF-Exporte. Er bleibt zur Dokumentation erhalten, bitte deaktivieren.');
+      db.prepare('DELETE FROM areas WHERE id = ?').run(id);
+      audit(actor, 'bereich_geloescht', { id, name: cur.name });
+    },
     reorder: (ids, actor) => { reorder('areas', ids); audit(actor, 'bereiche_sortiert', ids); },
   };
 
@@ -128,6 +136,18 @@ function createStore(db, { now = Date.now } = {}) {
         return copy;
       })();
     },
+    remove(id, actor) {
+      const cur = lists.get(id);
+      if (!cur) throw new HttpError(404, 'Modul nicht gefunden');
+      if (db.prepare("SELECT 1 FROM days d WHERE d.list_id = ? AND (d.status != 'open' OR EXISTS (SELECT 1 FROM entries e WHERE e.day_id = d.id))").get(id)) throw new HttpError(409, 'Dieses Modul hat bereits Einträge und bleibt zur Dokumentation erhalten. Bitte deaktivieren.');
+      db.transaction(() => {
+        db.prepare('DELETE FROM corrections WHERE day_id IN (SELECT id FROM days WHERE list_id = ?)').run(id);
+        db.prepare('DELETE FROM days WHERE list_id = ?').run(id);
+        db.prepare('DELETE FROM fields WHERE list_id = ?').run(id);
+        db.prepare('DELETE FROM lists WHERE id = ?').run(id);
+        audit(actor, 'modul_geloescht', { id, name: cur.name, bereich: cur.area_id });
+      })();
+    },
     reorder: (areaId, ids, actor) => { reorder('lists', ids, 'area_id = ?', [areaId]); audit(actor, 'listen_sortiert', ids); },
   };
 
@@ -158,6 +178,13 @@ function createStore(db, { now = Date.now } = {}) {
       audit(actor, 'feld_geaendert', { id, old: { label: cur.label, config: cur.config, required: cur.required, active: cur.active }, new: { label, config, required, active } });
       return fields.get(id);
     },
+    remove(id, actor) {
+      const cur = fields.get(id);
+      if (!cur) throw new HttpError(404, 'Feld nicht gefunden');
+      if (db.prepare('SELECT 1 FROM entries WHERE field_id = ?').get(id)) throw new HttpError(409, 'Zu diesem Feld gibt es bereits Einträge und es bleibt zur Dokumentation erhalten. Bitte deaktivieren.');
+      db.prepare('DELETE FROM fields WHERE id = ?').run(id);
+      audit(actor, 'feld_geloescht', { id, listId: cur.list_id, label: cur.label, type: cur.type });
+    },
     reorder: (listId, ids, actor) => { reorder('fields', ids, 'list_id = ?', [listId]); audit(actor, 'felder_sortiert', ids); },
   };
 
@@ -176,6 +203,12 @@ function createStore(db, { now = Date.now } = {}) {
       guardUnique(() => db.prepare('UPDATE staff SET name = ?, active = ? WHERE id = ?').run(name, active, id));
       audit(actor, 'mitarbeiter_geaendert', { id, old: { name: cur.name, active: cur.active }, new: { name, active } });
       return db.prepare('SELECT * FROM staff WHERE id = ?').get(id);
+    },
+    remove(id, actor) {
+      const cur = db.prepare('SELECT * FROM staff WHERE id = ?').get(id);
+      if (!cur) throw new HttpError(404, 'Mitarbeiter nicht gefunden');
+      db.prepare('DELETE FROM staff WHERE id = ?').run(id);
+      audit(actor, 'mitarbeiter_geloescht', { id, name: cur.name });
     },
     isActiveName: (name) => Boolean(db.prepare('SELECT 1 FROM staff WHERE name = ? AND active = 1').get(name)),
   };

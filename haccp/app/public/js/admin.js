@@ -97,6 +97,7 @@ function drawLists(view) {
     sel.areaId && h('div', { class: 'row' },
       h('button', { class: 'small', onClick: () => { const a = S.areas.find((x) => x.id === sel.areaId); const n = textPrompt('Neuer Name', a.name); if (n) act(() => api('PATCH', `admin/areas/${a.id}`, { name: n })); } }, 'Umbenennen'),
       h('button', { class: 'small', onClick: () => { const a = S.areas.find((x) => x.id === sel.areaId); act(() => api('PATCH', `admin/areas/${a.id}`, { active: !a.active })); } }, S.areas.find((x) => x.id === sel.areaId)?.active ? 'Deaktivieren' : 'Aktivieren'),
+      h('button', { class: 'small danger', onClick: () => { const a = S.areas.find((x) => x.id === sel.areaId); if (confirm(`Bereich "${a.name}" endgültig löschen?`)) act(async () => { await api('DELETE', `admin/areas/${a.id}`); sel.areaId = null; sel.listId = null; }, 'Bereich gelöscht'); } }, 'Löschen'),
       h('button', { class: 'small', onClick: () => moveArea(-1) }, '↑'), h('button', { class: 'small', onClick: () => moveArea(1) }, '↓'))));
 
   if (!sel.areaId) { add(view, h('div', { class: 'msg' }, 'Lege zuerst einen Bereich an.')); return; }
@@ -108,6 +109,7 @@ function drawLists(view) {
       h('button', { class: 'small', onClick: () => { const n = textPrompt('Neuer Name', l.name); if (n) act(() => api('PATCH', `admin/lists/${l.id}`, { name: n })); } }, 'Umbenennen'),
       h('button', { class: 'small', onClick: () => act(() => api('POST', `admin/lists/${l.id}/copy`), 'Modul kopiert') }, 'Kopieren'),
       h('button', { class: 'small', onClick: () => act(() => api('PATCH', `admin/lists/${l.id}`, { active: !l.active })) }, l.active ? 'Deaktivieren' : 'Aktivieren'),
+      h('button', { class: 'small danger', onClick: () => { if (confirm(`Modul "${l.name}" mit allen Feldern endgültig löschen?`)) act(async () => { await api('DELETE', `admin/lists/${l.id}`); if (sel.listId === l.id) sel.listId = null; }, 'Modul gelöscht'); } }, 'Löschen'),
       h('button', { class: 'small', onClick: () => moveList(l.id, -1) }, '↑'), h('button', { class: 'small', onClick: () => moveList(l.id, 1) }, '↓'))),
     h('button', { onClick: () => { const n = textPrompt('Name des neuen Moduls'); if (n) act(() => api('POST', 'admin/lists', { areaId: sel.areaId, name: n })); } }, '+ Modul'),
     h('p', { class: 'muted' }, 'Neue und geänderte Module erscheinen heute sofort, solange der Tag noch keine Einträge hat. Danach gelten Änderungen ab dem nächsten Tag (oder mit "Heute neu aufbauen" in der Tagesliste).')));
@@ -120,6 +122,7 @@ function drawLists(view) {
       h('div', { class: 'grow' }, h('strong', null, f.label), ' ', h('span', { class: 'badge' }, TYPE_LABEL[f.type]), f.required ? h('span', { class: 'badge ok' }, 'Pflicht') : null, f.active ? null : h('span', { class: 'badge warn' }, 'inaktiv')),
       h('button', { class: 'small', onClick: () => { sel.editField = f; draw(); } }, 'Bearbeiten'),
       h('button', { class: 'small', onClick: () => act(() => api('PATCH', `admin/fields/${f.id}`, { active: !f.active })) }, f.active ? 'Deaktivieren' : 'Aktivieren'),
+      h('button', { class: 'small danger', onClick: () => { if (confirm(`Feld "${f.label}" endgültig löschen?`)) act(() => api('DELETE', `admin/fields/${f.id}`), 'Feld gelöscht'); } }, 'Löschen'),
       h('button', { class: 'small', onClick: () => moveField(list, f.id, -1) }, '↑'), h('button', { class: 'small', onClick: () => moveField(list, f.id, 1) }, '↓'))),
     h('button', { class: 'pri', onClick: () => { sel.editField = null; draw(); } }, '+ Feld')));
 
@@ -227,7 +230,8 @@ function drawStaff(view) {
     S.staff.map((s) => h('div', { class: 'row' },
       h('span', { class: 'grow' }, s.name, ' ', s.active ? null : h('span', { class: 'badge warn' }, 'inaktiv')),
       h('button', { class: 'small', onClick: () => { const n = textPrompt('Neuer Name', s.name); if (n) act(() => api('PATCH', `admin/staff/${s.id}`, { name: n })); } }, 'Umbenennen'),
-      h('button', { class: 'small', onClick: () => act(() => api('PATCH', `admin/staff/${s.id}`, { active: !s.active })) }, s.active ? 'Deaktivieren' : 'Aktivieren'))),
+      h('button', { class: 'small', onClick: () => act(() => api('PATCH', `admin/staff/${s.id}`, { active: !s.active })) }, s.active ? 'Deaktivieren' : 'Aktivieren'),
+      h('button', { class: 'small danger', onClick: () => { if (confirm(`Mitarbeiter "${s.name}" endgültig löschen? Bereits gespeicherte Einträge behalten den Namen.`)) act(() => api('DELETE', `admin/staff/${s.id}`), 'Mitarbeiter gelöscht'); } }, 'Löschen'))),
     h('button', { class: 'pri', onClick: () => { const n = textPrompt('Name'); if (n) act(() => api('POST', 'admin/staff', { name: n })); } }, '+ Mitarbeiter')));
 }
 
